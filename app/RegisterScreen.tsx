@@ -88,8 +88,8 @@ export default function RegisterScreen() {
         setPassword("");
         setConfirmPassword("");
 
-        // Redirecionar para a tela principal
-        router.replace("/ProfileScreen");
+        // Redirecionar para a tela de LOGIN
+        router.replace("/LoginScreen");
       } else {
         Alert.alert("Erro no cadastro", resultado.error || "Erro desconhecido");
       }
@@ -155,6 +155,15 @@ export default function RegisterScreen() {
             {carregando ? "Cadastrando..." : "Cadastrar"}
           </Text>
         </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={styles.loginLink} 
+          onPress={() => router.push("/LoginScreen")}
+        >
+          <Text style={styles.loginText}>
+            Já tem uma conta? <Text style={styles.loginLinkText}>Fazer login</Text>
+          </Text>
+        </TouchableOpacity>
       </View>
     </>
   );
@@ -206,5 +215,18 @@ const styles = StyleSheet.create({
     fontSize: 18,
     textAlign: "center",
     fontWeight: "600",
+  },
+  loginLink: {
+    marginTop: 20,
+    alignItems: "center",
+  },
+  loginText: {
+    color: "#636e72",
+    fontWeight: "500",
+  },
+  loginLinkText: {
+    color: "#0984e3",
+    fontWeight: "600",
+    textDecorationLine: "underline",
   },
 });

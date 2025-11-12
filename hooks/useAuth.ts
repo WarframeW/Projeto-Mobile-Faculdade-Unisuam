@@ -1,5 +1,5 @@
 // hooks/useAuth.ts
-import { User, onAuthStateChanged } from 'firebase/auth';
+import { User, onAuthStateChanged, signOut } from 'firebase/auth';
 import { useEffect, useState } from 'react';
 import { auth } from '../firebase/config';
 
@@ -17,5 +17,19 @@ export function useAuth() {
     return unsubscribe;
   }, []);
 
-  return { user, loading };
+  const logout = async () => {
+    try {
+      await signOut(auth);
+      console.log('✅ Logout realizado com sucesso');
+    } catch (error) {
+      console.error('❌ Erro ao fazer logout:', error);
+      throw error;
+    }
+  };
+
+  return { 
+    user, 
+    loading, 
+    logout 
+  };
 }

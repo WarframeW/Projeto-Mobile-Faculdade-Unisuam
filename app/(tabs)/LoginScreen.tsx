@@ -4,7 +4,7 @@ import { ThemedView } from "@/components/themed-view";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { signOut } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, updateDoc } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { auth, db } from "../../firebase/config";
@@ -15,6 +15,7 @@ interface UserData {
   nome: string;
   email: string;
   dataCriacao: string;
+  cidade?: string;
 }
 
 export default function LoginScreen() {
@@ -23,6 +24,8 @@ export default function LoginScreen() {
   const [carregando, setCarregando] = useState(false);
   const [userData, setUserData] = useState<UserData | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [editandoCidade, setEditandoCidade] = useState(false);
+  const [cidade, setCidade] = useState("");
   
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
@@ -40,7 +43,9 @@ export default function LoginScreen() {
       if (user) {
         const userDoc = await getDoc(doc(db, 'usuarios', user.uid));
         if (userDoc.exists()) {
-          setUserData(userDoc.data() as UserData);
+          const data = userDoc.data() as UserData;
+          setUserData(data);
+          setCidade(data.cidade || '');
         } else {
           setUserData({
             nome: user.displayName || 'Usuário',
@@ -53,6 +58,23 @@ export default function LoginScreen() {
       console.log('Erro ao carregar dados:', error);
     } finally {
       setProfileLoading(false);
+    }
+  };
+
+  const salvarCidade = async () => {
+    if (!user) return;
+    
+    try {
+      await updateDoc(doc(db, 'usuarios', user.uid), {
+        cidade: cidade
+      });
+      setEditandoCidade(false);
+      Alert.alert("Sucesso", "Cidade salva com sucesso!");
+      
+      // Atualiza os dados locais
+      setUserData(prev => prev ? {...prev, cidade} : null);
+    } catch (error) {
+      Alert.alert("Erro", "Não foi possível salvar a cidade.");
     }
   };
 
@@ -96,7 +118,7 @@ export default function LoginScreen() {
     }
   };
 
-  // SE O USUÁRIO ESTIVER LOGADO, MOSTRA O PERFIL
+  // SE O USUÁRIO ESTIVER LOGADO, MOSTRA O PERFIL COM CAMPO DA CIDADE
   if (user && !authLoading) {
     return (
       <ScrollView contentContainerStyle={styles.scrollContainer}>
@@ -121,6 +143,38 @@ export default function LoginScreen() {
               <Text style={styles.value}>
                 {new Date(userData.dataCriacao).toLocaleDateString('pt-BR')}
               </Text>
+
+              {/* CAMPO DA CIDADE - SÓ APARECE QUANDO LOGADO */}
+              <Text style={styles.label}>Minha Cidade:</Text>
+              {editandoCidade ? (
+                <View style={styles.cidadeContainer}>
+                  <TextInput
+                    style={styles.cidadeInput}
+                    value={cidade}
+                    onChangeText={setCidade}
+                    placeholder="Digite sua cidade..."
+                    placeholderTextColor="#999"
+                  />
+                  <View style={styles.botoesCidade}>
+                    <TouchableOpacity onPress={salvarCidade} style={styles.salvarButton}>
+                      <Text style={styles.botaoTexto}>Salvar</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => setEditandoCidade(false)} style={styles.cancelarButton}>
+                      <Text style={styles.botaoTexto}>Cancelar</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.cidadeDisplay}>
+                  <Text style={styles.value}>
+                    {userData.cidade || 'Nenhuma cidade salva'}
+                  </Text>
+                  <TouchableOpacity onPress={() => setEditandoCidade(true)} style={styles.editarButton}>
+                    <MaterialIcons name="edit" size={18} color="#007AFF" />
+                    <Text style={styles.editarTexto}>Editar</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           </View>
         ) : (
@@ -141,7 +195,7 @@ export default function LoginScreen() {
     );
   }
 
-  // SE O USUÁRIO NÃO ESTIVER LOGADO, MOSTRA O LOGIN
+  // SE O USUÁRIO NÃO ESTIVER LOGADO, MOSTRA APENAS O LOGIN (SEM CAMPO DE CIDADE)
   return (
     <ThemedView style={styles.container}>
       <ThemedText type="title" style={styles.title}>Entrar</ThemedText>
@@ -293,6 +347,66 @@ const styles = StyleSheet.create({
     color: "#001D3D",
     fontWeight: "600",
     marginBottom: 5,
+  },
+  // Estilos para o campo da cidade
+  cidadeContainer: {
+    marginTop: 5,
+  },
+  cidadeInput: {
+    backgroundColor: "#F8F9FA",
+    borderWidth: 1,
+    borderColor: "#DDD",
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    color: "#2f3640",
+    marginBottom: 10,
+  },
+  botoesCidade: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  salvarButton: {
+    backgroundColor: "#007AFF",
+    padding: 10,
+    borderRadius: 8,
+    flex: 1,
+    alignItems: "center",
+  },
+  cancelarButton: {
+    backgroundColor: "#8E8E93",
+    padding: 10,
+    borderRadius: 8,
+    flex: 1,
+    alignItems: "center",
+  },
+  botaoTexto: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  cidadeDisplay: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: "#F8F9FA",
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 5,
+  },
+  editarButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#007AFF20",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    gap: 4,
+  },
+  editarTexto: {
+    color: "#007AFF",
+    fontSize: 12,
+    fontWeight: "600",
   },
   logoutButton: {
     backgroundColor: "#FF6B6B",
