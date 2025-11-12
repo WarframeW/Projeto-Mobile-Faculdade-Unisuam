@@ -1,98 +1,170 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import axios from "axios";
+import React, { useState } from "react";
+import { Button, FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+interface Weather {
+  name: string;
+  main: { temp: number };
+  weather: { description: string }[];
+}
+
+interface ForecastItem {
+  dt_txt: string;
+  main: { temp: number };
+  weather: { description: string }[];
+}
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [city, setCity] = useState<string>("");
+  const [weather, setWeather] = useState<Weather | null>(null);
+  const [forecast, setForecast] = useState<ForecastItem[]>([]);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const apiKey = "e3f460c76ea43623ed5822301f519899";
+
+  const handleSearch = async () => {
+    try {
+      const resWeather = await axios.get(
+        `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric&lang=pt_br`
+      );
+      const resForecast = await axios.get(
+        `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${apiKey}&units=metric&lang=pt_br`
+      );
+
+      setWeather(resWeather.data);
+      setForecast(resForecast.data.list.slice(0, 5 * 8));
+    } catch {
+      alert("Cidade não encontrada!");
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>⛅ Previsão do Tempo</Text>
+
+      <TextInput
+        style={styles.input}
+        placeholder="Digite a cidade"
+        value={city}
+        onChangeText={setCity}
+        placeholderTextColor="#A4A4A4"
+      />
+
+      <View style={styles.buttonContainer}>
+        <Button title="Buscar" onPress={handleSearch} color="#0077FF" />
+      </View>
+
+      {weather && (
+        <View style={styles.weatherBox}>
+          <Text style={styles.city}>{weather.name}</Text>
+          <Text style={styles.temp}>{Math.round(weather.main.temp)}°C</Text>
+          <Text style={styles.description}>{weather.weather[0].description}</Text>
+        </View>
+      )}
+
+      {forecast.length > 0 && (
+        <>
+          <Text style={styles.subtitle}>📅 Próximos dias:</Text>
+          <FlatList
+            data={forecast.filter((_, i) => i % 8 === 0)}
+            keyExtractor={(_, i) => i.toString()}
+            renderItem={({ item }) => (
+              <View style={styles.forecastItem}>
+                <Text style={styles.forecastText}>
+                  {new Date(item.dt_txt).toLocaleDateString("pt-BR")}
+                </Text>
+                <Text style={styles.forecastTemp}>
+                  {Math.round(item.main.temp)}°C
+                </Text>
+                <Text style={styles.forecastDesc}>
+                  {item.weather[0].description}
+                </Text>
+              </View>
+            )}
+          />
+        </>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: { 
+    flex: 1,
+    padding: 20,
+    backgroundColor: "#EAF4FF"
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  title: { 
+    fontSize: 28,
+    fontWeight: "bold",
+    textAlign: "center",
+    marginVertical: 20,
+    color: "#003566"
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  subtitle: { 
+    fontSize: 20,
+    marginTop: 25,
+    marginBottom: 10,
+    fontWeight: "bold",
+    color: "#003566"
   },
+  input: {
+    borderWidth: 2,
+    borderColor: "#0077FF",
+    borderRadius: 10,
+    padding: 12,
+    fontSize: 16,
+    backgroundColor: "#FFFFFF",
+    marginBottom: 10
+  },
+  buttonContainer: {
+    marginVertical: 10,
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+  weatherBox: {
+    backgroundColor: "#FFFFFF",
+    padding: 20,
+    borderRadius: 12,
+    alignItems: "center",
+    marginTop: 20,
+    elevation: 3
+  },
+  city: {
+    fontSize: 26,
+    fontWeight: "bold",
+    color: "#001D3D"
+  },
+  temp: {
+    fontSize: 40,
+    fontWeight: "bold",
+    color: "#0077FF",
+    marginVertical: 5
+  },
+  description: {
+    fontSize: 18,
+    color: "#003566"
+  },
+  forecastItem: {
+    backgroundColor: "#FFFFFF",
+    padding: 15,
+    borderRadius: 10,
+    marginBottom: 10,
+    elevation: 2
+  },
+  forecastText: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#001D3D"
+  },
+  forecastTemp: {
+    fontSize: 18,
+    marginTop: 5,
+    fontWeight: "600",
+    color: "#0077FF"
+  },
+  forecastDesc: {
+    fontSize: 14,
+    color: "#003566",
+    marginTop: 4
+  }
 });

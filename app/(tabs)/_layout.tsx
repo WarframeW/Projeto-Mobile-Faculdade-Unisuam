@@ -1,33 +1,53 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
-
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Tabs } from "expo-router";
+import React from "react";
+import { View } from "react-native";
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
         headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
+        tabBarShowLabel: false,
+        tabBarStyle: {
+          backgroundColor: "#1E1E2F",
+          height: 75,
+          borderTopWidth: 0,
+          borderTopLeftRadius: 25,
+          borderTopRightRadius: 25,
+          position: "absolute",
+          paddingBottom: 12,
+          paddingTop: 10,
+          elevation: 12,
+          shadowColor: "#000",
+          shadowOpacity: 0.3,
+          shadowOffset: { width: 0, height: -5 },
+          shadowRadius: 10,
+        },
+        tabBarInactiveTintColor: "#6E6E80",
+        tabBarActiveTintColor: "#00E0FF",
+      }}
+    >
+      {/* PÁGINA PRINCIPAL - CLIMA */}
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          title: "Clima",
+          tabBarIcon: ({ color, focused }) => (
+            <View
+              style={{
+                backgroundColor: focused ? "#2A2A3D" : "transparent",
+                padding: 12,
+                borderRadius: 15,
+              }}
+            >
+              <MaterialCommunityIcons
+                name="weather-sunny"
+                size={30}
+                color={color}
+              />
+            </View>
+          ),
         }}
       />
     </Tabs>
