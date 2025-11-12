@@ -67,7 +67,8 @@ export default function ProfileScreen() {
     try {
       await signOut(auth);
       Alert.alert('Sucesso', 'Logout realizado!');
-      router.replace('/LoginScreen');
+      // Redirecionar para a página principal após logout
+      router.replace("/(tabs)");
     } catch (error) {
       Alert.alert('Erro', 'Falha ao fazer logout');
     }
@@ -91,7 +92,7 @@ export default function ProfileScreen() {
 
   return (
     <ScrollView style={styles.container}>
-      <Text style={styles.title}>👤 Meu Perfil</Text>
+      <Text style={styles.title}>👤 Meu Perfil Completo</Text>
       
       {userData && (
         <View style={styles.profileCard}>
@@ -112,6 +113,9 @@ export default function ProfileScreen() {
             <Text style={styles.value}>
               {new Date(userData.dataCriacao).toLocaleDateString('pt-BR')}
             </Text>
+
+            <Text style={styles.label}>ID do usuário:</Text>
+            <Text style={styles.smallValue}>{user?.uid}</Text>
           </View>
         </View>
       )}
@@ -122,15 +126,20 @@ export default function ProfileScreen() {
 
       <TouchableOpacity 
         style={styles.weatherButton} 
-        onPress={() => router.push('/(tabs)')}
+        onPress={() => router.replace('/(tabs)')}
       >
         <Text style={styles.weatherButtonText}>⛅ Ver Previsão do Tempo</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity 
+        style={styles.backButton} 
+        onPress={() => router.back()}
+      >
+        <Text style={styles.backButtonText}>↩ Voltar</Text>
       </TouchableOpacity>
     </ScrollView>
   );
 }
-
-// Mantenha os styles...
 
 const styles = StyleSheet.create({
   container: {
@@ -181,6 +190,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 5
   },
+  smallValue: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 5
+  },
   logoutButton: {
     backgroundColor: '#FF6B6B',
     padding: 15,
@@ -197,11 +211,23 @@ const styles = StyleSheet.create({
     backgroundColor: '#0077FF',
     padding: 15,
     borderRadius: 10,
-    alignItems: 'center'
+    alignItems: 'center',
+    marginBottom: 10
   },
   weatherButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold'
+  },
+  backButton: {
+    backgroundColor: '#95A5A6',
+    padding: 15,
+    borderRadius: 10,
+    alignItems: 'center'
+  },
+  backButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold'
   }
-});
+}); 

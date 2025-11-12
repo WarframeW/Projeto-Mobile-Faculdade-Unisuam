@@ -3,16 +3,58 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity } from "react-native";
+import { signOut } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+import React, { useEffect, useState } from "react";
+import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { auth, db } from "../../firebase/config";
+import { useAuth } from "../../hooks/useAuth";
 import { AuthService } from "../../services/authService";
+
+interface UserData {
+  nome: string;
+  email: string;
+  dataCriacao: string;
+}
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [carregando, setCarregando] = useState(false);
+  const [userData, setUserData] = useState<UserData | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
   
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+
+  // Se o usuário já estiver logado, carrega os dados do perfil
+  useEffect(() => {
+    if (user && !authLoading) {
+      loadUserProfile();
+    }
+  }, [user, authLoading]);
+
+  const loadUserProfile = async () => {
+    setProfileLoading(true);
+    try {
+      if (user) {
+        const userDoc = await getDoc(doc(db, 'usuarios', user.uid));
+        if (userDoc.exists()) {
+          setUserData(userDoc.data() as UserData);
+        } else {
+          setUserData({
+            nome: user.displayName || 'Usuário',
+            email: user.email || 'Não informado',
+            dataCriacao: new Date().toISOString()
+          });
+        }
+      }
+    } catch (error) {
+      console.log('Erro ao carregar dados:', error);
+    } finally {
+      setProfileLoading(false);
+    }
+  };
 
   const handleLogin = async () => {
     if (!email || !senha) {
@@ -28,11 +70,9 @@ export default function LoginScreen() {
       if (resultado.success) {
         Alert.alert("Sucesso", "Login realizado com sucesso!");
         
-        console.log("✅ Login bem-sucedido, navegando para ProfileScreen...");
-        
-        // Navegação com tempo para o Firebase atualizar
+        // Recarrega a página para mostrar o perfil
         setTimeout(() => {
-          router.replace("/ProfileScreen");
+          router.replace("/LoginScreen");
         }, 1000);
         
       } else {
@@ -45,6 +85,63 @@ export default function LoginScreen() {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      Alert.alert('Sucesso', 'Logout realizado!');
+      // Recarrega a página para mostrar o login
+      router.replace("/LoginScreen");
+    } catch (error) {
+      Alert.alert('Erro', 'Falha ao fazer logout');
+    }
+  };
+
+  // SE O USUÁRIO ESTIVER LOGADO, MOSTRA O PERFIL
+  if (user && !authLoading) {
+    return (
+      <ScrollView contentContainerStyle={styles.scrollContainer}>
+        <Text style={styles.title}>👤 Meu Perfil</Text>
+        
+        {userData && !profileLoading ? (
+          <View style={styles.profileCard}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>
+                {userData.nome.split(' ').map(n => n[0]).join('').toUpperCase()}
+              </Text>
+            </View>
+            
+            <View style={styles.userInfo}>
+              <Text style={styles.label}>Nome:</Text>
+              <Text style={styles.value}>{userData.nome}</Text>
+              
+              <Text style={styles.label}>Email:</Text>
+              <Text style={styles.value}>{userData.email}</Text>
+              
+              <Text style={styles.label}>Membro desde:</Text>
+              <Text style={styles.value}>
+                {new Date(userData.dataCriacao).toLocaleDateString('pt-BR')}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <Text style={styles.loadingText}>Carregando perfil...</Text>
+        )}
+
+        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+          <Text style={styles.logoutButtonText}>🚪 Sair da Conta</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={styles.weatherButton} 
+          onPress={() => router.push("/(tabs)")}
+        >
+          <Text style={styles.weatherButtonText}>⛅ Ver Previsão do Tempo</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    );
+  }
+
+  // SE O USUÁRIO NÃO ESTIVER LOGADO, MOSTRA O LOGIN
   return (
     <ThemedView style={styles.container}>
       <ThemedText type="title" style={styles.title}>Entrar</ThemedText>
@@ -95,6 +192,12 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    justifyContent: "center",
+    padding: 20,
+    backgroundColor: "#f5f6fa",
+  },
+  scrollContainer: {
+    flexGrow: 1,
     justifyContent: "center",
     padding: 20,
     backgroundColor: "#f5f6fa",
@@ -154,5 +257,70 @@ const styles = StyleSheet.create({
     color: "#636e72",
     fontWeight: "500",
     textDecorationLine: "underline",
+  },
+  profileCard: {
+    backgroundColor: "#FFFFFF",
+    padding: 25,
+    borderRadius: 15,
+    alignItems: "center",
+    elevation: 3,
+    marginBottom: 20,
+  },
+  avatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "#0077FF",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  avatarText: {
+    color: "#FFFFFF",
+    fontSize: 24,
+    fontWeight: "bold",
+  },
+  userInfo: {
+    width: '100%',
+  },
+  label: {
+    fontSize: 14,
+    color: "#666",
+    marginTop: 10,
+  },
+  value: {
+    fontSize: 16,
+    color: "#001D3D",
+    fontWeight: "600",
+    marginBottom: 5,
+  },
+  logoutButton: {
+    backgroundColor: "#FF6B6B",
+    padding: 15,
+    borderRadius: 10,
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  logoutButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  weatherButton: {
+    backgroundColor: "#0077FF",
+    padding: 15,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  weatherButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  loadingText: {
+    textAlign: "center",
+    fontSize: 16,
+    color: "#666",
+    marginBottom: 20,
   },
 });

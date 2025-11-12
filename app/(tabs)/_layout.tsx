@@ -1,9 +1,13 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+// app/(tabs)/_layout.tsx
+import { AntDesign, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
 import { View } from "react-native";
+import { useAuth } from "../../hooks/useAuth";
 
 export default function TabLayout() {
+  const { user, loading } = useAuth();
+
   return (
     <Tabs
       screenOptions={{
@@ -46,6 +50,39 @@ export default function TabLayout() {
                 size={30}
                 color={color}
               />
+            </View>
+          ),
+        }}
+      />
+
+      {/* TAB DINÂMICA: LOGIN ou PERFIL */}
+      <Tabs.Screen
+        name="LoginScreen"
+        options={{
+          title: user ? "Perfil" : "Login",
+          tabBarIcon: ({ color, focused }) => (
+            <View
+              style={{
+                backgroundColor: focused ? "#2A2A3D" : "transparent",
+                padding: 12,
+                borderRadius: 15,
+              }}
+            >
+              {user ? (
+                // ÍCONE DE PERFIL se estiver logado
+                <MaterialIcons
+                  name="person"
+                  size={28}
+                  color={color}
+                />
+              ) : (
+                // ÍCONE DE LOGIN se não estiver logado
+                <AntDesign
+                  name="login"
+                  size={28}
+                  color={color}
+                />
+              )}
             </View>
           ),
         }}
